@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Charvelle Board Simulator</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 16 16%27%3E%3Crect width=%2716%27 height=%2716%27 rx=%273%27 fill=%27%231a5632%27/%3E%3Crect x=%273%27 y=%2710%27 width=%2710%27 height=%272%27 fill=%27%23fdb913%27/%3E%3C/svg%3E">
+<style>
+/* VOICE: a board member's packet, calm and exact
+   IDEA: the decision sheet a trustee holds at the table
+   PICTURE: a fixed-axis breakeven chart that moves only its marker
+   COLOUR and TYPE: UAB Green and Gold on white; Times New Roman
+   LAYOUT: one column for phones: chart, slider, results, tasks, facts, vote */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1a14);--ink:light-dark(#14231b,#e9f2ee);--mute:light-dark(#4d5d55,#a9bdb3);
+--rule:light-dark(#d6e0da,#2c3d34);--card:light-dark(#f4f8f5,#16251d);--green:light-dark(#1a5632,#7fd3a3);--gold:#fdb913;
+--loss:light-dark(#a32d2d,#ff9b92);--band:#1a5632;--axis:light-dark(#8a9a91,#5f7368)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Times New Roman",Times,serif;overflow-x:clip}
+header{background:var(--band);color:#fff;padding:18px max(5vw,16px) 16px}
+header p{margin:0;font-size:15px;opacity:.9}
+h1{margin:2px 0 0;font-size:clamp(28px,6vw,40px);line-height:1.05;font-weight:700;text-wrap:balance}
+main{max-width:760px;margin:0 auto;padding:0 max(4vw,14px) 32px}
+h2{font-size:21px;margin:26px 0 8px;line-height:1.2}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:15px;color:var(--mute);margin:14px 0 4px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.sw{width:26px;height:0;border-top:4px solid}
+.fig{position:relative;height:clamp(260px,62vw,380px)}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font-family:"Times New Roman",Times,serif;fill:var(--mute)}
+.ctl{margin-top:8px}
+.now{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.now label{font-size:17px}
+.now output{font-size:clamp(30px,8vw,40px);font-weight:700;white-space:nowrap}
+.rate{margin:0;font-size:15px;color:var(--mute)}
+input[type=range]{width:100%;height:44px;accent-color:#1a5632;margin:4px 0}
+.nudge{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+button{font:600 17px "Times New Roman",Times,serif;min-height:44px;border-radius:10px;border:1px solid var(--rule);background:var(--card);color:var(--ink);cursor:pointer}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.res{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:16px}
+.r{background:var(--card);border:1px solid var(--rule);border-radius:12px;padding:12px 14px}
+.r h3{margin:0;font-size:17px}.r .sub{font-size:14px;color:var(--mute);margin:0}
+.r .v{font-size:clamp(22px,6vw,30px);font-weight:700;margin:6px 0 0;white-space:nowrap}
+.r .w{font-size:15px;margin:0}
+.cmp{margin:12px 0 0;padding:10px 14px;border-left:4px solid var(--gold);background:var(--card);font-size:19px;font-weight:700}
+.pos{color:var(--green)}.neg{color:var(--loss)}
+ol,ul{padding-left:1.3em;margin:6px 0}li{margin:4px 0}
+details{margin-top:10px;font-size:16px}summary{cursor:pointer;min-height:32px}
+.vote{margin-top:26px;padding:16px;border:2px solid var(--green);border-radius:12px}
+.vote p{margin:0;font-size:17px}
+.vote p.small{margin-top:8px;font-size:15px;color:var(--mute)}
+.votebtn{display:flex;align-items:center;justify-content:center;width:100%;min-height:56px;margin-top:10px;border-radius:10px;background:#1a5632;color:#fff;font-size:21px;font-weight:700;text-decoration:none}
+.votebtn:active{background:#123c23}
+footer{font-size:14px;color:var(--mute);margin-top:26px;border-top:1px solid var(--rule);padding-top:10px}
+@media(max-width:380px){.res{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:no-preference){.v{transition:color .2s}}
+</style>
+</head>
+<body>
+<header>
+<p>Charvelle Regional Medical Center &middot; Board meeting</p>
+<h1>Test your forecast</h1>
+</header>
+<main>
+<div class="legend" aria-hidden="true">
+<span><i class="sw" style="border-color:var(--green)"></i>Fee-for-service: paid per admission</span>
+<span><i class="sw" style="border-top-style:dashed;border-color:var(--gold)"></i>Capitation: paid per person</span>
+<span><i class="sw" style="border-color:var(--ink)"></i>Total cost</span>
+</div>
+<div class="fig"><svg id="chart" role="img" aria-label="Breakeven chart: total cost, fee-for-service revenue and capitation revenue against next year's hospital admissions, with a marker at the chosen number of admissions"></svg></div>
+
+<div class="ctl">
+<div class="now"><label for="stays">Next year&rsquo;s hospital admissions</label><output id="out" for="stays">6,000</output></div>
+<p class="rate" id="rate"></p>
+<input id="stays" type="range" min="5000" max="7000" step="1" value="6000">
+<div class="nudge">
+<button type="button" data-d="-10" aria-label="10 fewer admissions">&minus;10</button>
+<button type="button" data-d="-1" aria-label="1 fewer admission">&minus;1</button>
+<button type="button" data-d="1" aria-label="1 more admission">+1</button>
+<button type="button" data-d="10" aria-label="10 more admissions">+10</button>
+</div>
+</div>
+
+<div class="res" aria-live="polite">
+<div class="r"><h3>Fee-for-service</h3><p class="sub">paid per admission</p><p class="v" id="pa"></p><p class="w" id="wa"></p></div>
+<div class="r"><h3>Capitation</h3><p class="sub">paid per person</p><p class="v" id="pb"></p><p class="w" id="wb"></p></div>
+</div>
+
+<p class="cmp" id="cmp" aria-live="polite"></p>
+
+<h2>Your three tasks</h2>
+<ol>
+<li>Set the slider to your forecast. Which contract keeps the maternity unit open?</li>
+<li>Slide down. Below how many admissions does capitation beat fee-for-service?</li>
+<li>Slide up to 7,000. What happens to each contract?</li>
+</ol>
+
+<h2>The board packet</h2>
+<ul>
+<li>Fixed costs: $55 million a year, the same at any number of admissions. Variable costs: $6,000 for each hospital admission.</li>
+<li>Fee-for-service (paid per admission): $15,000 for every hospital admission.</li>
+<li>Capitation (paid per person): $75 a month for every insured person, sick or well. That is $90 million a year.</li>
+<li>Either contract makes Charvelle the only hospital for Oakmoor&rsquo;s insured people.</li>
+<li>Last year, Oakmoor&rsquo;s 90,000 insured people had 5,832 hospital admissions: a utilization rate of 64.8 admissions per 1,000 people.</li>
+<li>Next year, Oakmoor will insure 100,000 people.</li>
+<li>Oakmoor&rsquo;s forecast: 6,000 admissions.</li>
+<li>Charvelle can handle up to 7,000 admissions without adding beds or salaried staff.</li>
+<li>The rest of the hospital breaks even, so this contract decides the year. A losing year closes the maternity unit.</li>
+</ul>
+<details><summary>How the profit is figured</summary>
+<p>Profit = revenue &minus; fixed costs &minus; variable costs.<br>Fee-for-service: $15,000 &times; admissions &minus; $55 million &minus; $6,000 &times; admissions.<br>Capitation: $90 million &minus; $55 million &minus; $6,000 &times; admissions.</p>
+</details>
+
+<div class="vote">
+<p>When the chair calls the vote:</p>
+<a class="votebtn" href="https://pollev-embeds.com/multiple_choice_polls/135ElF09k71fxLhphs15q/respond" target="_blank" rel="noopener">Board vote</a>
+<p class="small">One tap: fee-for-service or capitation. Your vote is anonymous.</p>
+</div>
+
+<footer>Illustrative numbers. A fictional case, inspired by Case 3, Santa Fe Healthcare, in G. H. Pink and P. H. Song, <i>Cases in Healthcare Finance</i>, 7th ed. (Health Administration Press, 2022).</footer>
+</main>
+<script>{
+const F=55e6, V=6000, P=15000, REVB=90e6, X0=5000, X1=7000, Y0=70e6, Y1=110e6;
+const s=document.getElementById('stays'), out=document.getElementById('out'), svg=document.getElementById('chart');
+const money=n=>(n<0?'−':'+')+'$'+Math.abs(Math.round(n)).toLocaleString('en-US');
+const pa=n=>(P-V)*n-F, pb=n=>REVB-V*n-F;
+function card(id,wid,val){const e=document.getElementById(id);e.textContent=money(val);e.className='v '+(val>0?'pos':val<0?'neg':'');
+  document.getElementById(wid).textContent=val>0?'Profit':val<0?'Loss':'Breaks even';}
+function draw(){
+  const n=+s.value, W=svg.clientWidth, H=svg.clientHeight; if(!W) return;
+  const small=W<520, L=small?54:62, R=14, T=14, B=small?30:40;
+  const x=v=>L+(v-X0)/(X1-X0)*(W-L-R), y=v=>T+(Y1-v)/(Y1-Y0)*(H-T-B);
+  let g='';
+  for(let v=Y0; v<=Y1; v+=10e6){g+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--rule)"/><text x="${L-6}" y="${y(v)+5}" font-size="14" text-anchor="end">$${v/1e6}M</text>`;}
+  const xt=small?[5000,6000,7000]:[5000,5500,6000,6500,7000];
+  for(const v of xt){const a=v===X1?'end':v===X0?'start':'middle'; g+=`<text x="${x(v)}" y="${H-B+20}" font-size="14" text-anchor="${a}">${v.toLocaleString('en-US')}</text>`;}
+  g+=`<line x1="${x(X0)}" y1="${y(F+V*X0)}" x2="${x(X1)}" y2="${y(F+V*X1)}" stroke="var(--ink)" stroke-width="3"/>`;
+  g+=`<line x1="${x(X0)}" y1="${y(P*X0)}" x2="${x(X1)}" y2="${y(P*X1)}" stroke="var(--green)" stroke-width="4"/>`;
+  g+=`<line x1="${x(X0)}" y1="${y(REVB)}" x2="${x(X1)}" y2="${y(REVB)}" stroke="var(--gold)" stroke-width="4" stroke-dasharray="10 6"/>`;
+  const beA=F/(P-V), beB=(REVB-F)/V;
+  g+=`<circle cx="${x(beA)}" cy="${y(P*beA)}" r="5" fill="var(--green)"/><circle cx="${x(beB)}" cy="${y(REVB)}" r="5" fill="var(--gold)"/>`;
+  g+=`<line x1="${x(n)}" x2="${x(n)}" y1="${T}" y2="${H-B}" stroke="var(--mute)" stroke-width="2" stroke-dasharray="3 4"/>`;
+  for(const [v,c] of [[F+V*n,'var(--ink)'],[P*n,'var(--green)'],[REVB,'var(--gold)']]) g+=`<circle cx="${x(n)}" cy="${y(v)}" r="6" fill="var(--bg)" stroke="${c}" stroke-width="3"/>`;
+  svg.innerHTML=g;
+}
+function compare(n){const d=pa(n)-pb(n), e=document.getElementById('cmp');
+  e.textContent=d>0?`Fee-for-service beats capitation by $${Math.round(d).toLocaleString('en-US')}`:d<0?`Capitation beats fee-for-service by $${Math.round(-d).toLocaleString('en-US')}`:'Both contracts come out the same';}
+function update(){const n=+s.value; out.textContent=n.toLocaleString('en-US'); document.getElementById('rate').textContent='Utilization rate: '+(n/100).toFixed(1)+' admissions per 1,000 insured people'; card('pa','wa',pa(n)); card('pb','wb',pb(n)); compare(n); draw();}
+s.addEventListener('input',update);
+for(const b of document.querySelectorAll('.nudge button')) b.addEventListener('click',()=>{s.value=Math.min(X1,Math.max(X0,+s.value+ +b.dataset.d)); update();});
+const ro=new ResizeObserver(draw); ro.observe(svg);
+update();
+}</script>
+</body>
+</html>
