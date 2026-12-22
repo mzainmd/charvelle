@@ -98,18 +98,18 @@ footer{font-size:14px;color:var(--mute);margin-top:26px;border-top:1px solid var
 
 <h2>The board packet</h2>
 <ul>
-<li>Fixed costs: $55 million a year, the same at any number of admissions. Variable costs: $6,000 for each hospital admission.</li>
+<li>Fixed costs: $63 million a year, the same at any number of admissions. Variable costs: $5,000 for each hospital admission.</li>
 <li>Fee-for-service (paid per admission): $15,000 for every hospital admission.</li>
 <li>Capitation (paid per person): $75 a month for every insured person, sick or well. That is $90 million a year.</li>
 <li>Either contract makes Charvelle the only hospital for Oakmoor&rsquo;s insured people.</li>
-<li>Last year, Oakmoor&rsquo;s 90,000 insured people had 5,832 hospital admissions: a utilization rate of 64.8 admissions per 1,000 people.</li>
+<li>Last year, Oakmoor&rsquo;s 80,000 insured people had 5,280 hospital admissions: a utilization rate of 66 admissions per 1,000 people.</li>
 <li>Next year, Oakmoor will insure 100,000 people.</li>
 <li>Oakmoor&rsquo;s forecast: 6,000 admissions.</li>
 <li>Charvelle can handle up to 7,000 admissions without adding beds or salaried staff.</li>
 <li>The rest of the hospital breaks even, so this contract decides the year. A losing year closes the maternity unit.</li>
 </ul>
 <details><summary>How the profit is figured</summary>
-<p>Profit = revenue &minus; fixed costs &minus; variable costs.<br>Fee-for-service: $15,000 &times; admissions &minus; $55 million &minus; $6,000 &times; admissions.<br>Capitation: $90 million &minus; $55 million &minus; $6,000 &times; admissions.</p>
+<p>Profit = revenue &minus; fixed costs &minus; variable costs.<br>Fee-for-service: $15,000 &times; admissions &minus; $63 million &minus; $5,000 &times; admissions.<br>Capitation: $90 million &minus; $63 million &minus; $5,000 &times; admissions.</p>
 </details>
 
 <div class="vote">
@@ -121,9 +121,9 @@ footer{font-size:14px;color:var(--mute);margin-top:26px;border-top:1px solid var
 <footer>Illustrative numbers. A fictional case, inspired by Case 3, Santa Fe Healthcare, in G. H. Pink and P. H. Song, <i>Cases in Healthcare Finance</i>, 7th ed. (Health Administration Press, 2022).</footer>
 </main>
 <script>{
-const F=55e6, V=6000, P=15000, REVB=90e6, X0=5000, X1=7000, Y0=70e6, Y1=110e6;
+const F=63e6, V=5000, P=15000, REVB=90e6, X0=5000, X1=7000, Y0=70e6, Y1=110e6;
 const s=document.getElementById('stays'), out=document.getElementById('out'), svg=document.getElementById('chart');
-const money=n=>(n<0?'−':'+')+'$'+Math.abs(Math.round(n)).toLocaleString('en-US');
+const money=n=>(n<0?'−':n>0?'+':'')+'$'+Math.abs(Math.round(n)).toLocaleString('en-US');
 const pa=n=>(P-V)*n-F, pb=n=>REVB-V*n-F;
 function card(id,wid,val){const e=document.getElementById(id);e.textContent=money(val);e.className='v '+(val>0?'pos':val<0?'neg':'');
   document.getElementById(wid).textContent=val>0?'Profit':val<0?'Loss':'Breaks even';}
@@ -146,7 +146,7 @@ function draw(){
 }
 function compare(n){const d=pa(n)-pb(n), e=document.getElementById('cmp');
   e.textContent=d>0?`Fee-for-service beats capitation by $${Math.round(d).toLocaleString('en-US')}`:d<0?`Capitation beats fee-for-service by $${Math.round(-d).toLocaleString('en-US')}`:'Both contracts come out the same';}
-function update(){const n=+s.value; out.textContent=n.toLocaleString('en-US'); document.getElementById('rate').textContent='Utilization rate: '+(n/100).toFixed(1)+' admissions per 1,000 insured people'; card('pa','wa',pa(n)); card('pb','wb',pb(n)); compare(n); draw();}
+function update(){const n=+s.value; out.textContent=n.toLocaleString('en-US'); document.getElementById('rate').textContent='Utilization rate: '+(n/100).toFixed(1).replace('.0','')+' admissions per 1,000 insured people'; card('pa','wa',pa(n)); card('pb','wb',pb(n)); compare(n); draw();}
 s.addEventListener('input',update);
 for(const b of document.querySelectorAll('.nudge button')) b.addEventListener('click',()=>{s.value=Math.min(X1,Math.max(X0,+s.value+ +b.dataset.d)); update();});
 const ro=new ResizeObserver(draw); ro.observe(svg);
